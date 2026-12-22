@@ -8,9 +8,12 @@ class AccountMove(models.Model):
         "posted_before", "state", "journal_id", "date", "move_type", "origin_payment_id"
     )
     def _compute_name(self):
+        l10n_do_moves = self.filtered(lambda m: m.country_code == "DO")
+        res = super(AccountMove, self - l10n_do_moves)._compute_name()
+
         # Bypass para IDs temporales (NewId) - No pueden generar secuencias fiscales
         # ya que los métodos SQL posteriores requieren IDs enteros reales
-        self = self.filtered(
+        self = l10n_do_moves.filtered(
             lambda m: isinstance(m.id, int)
         ).sorted(
             lambda m: (m.date, m.ref or "", m._origin.id))
@@ -40,11 +43,11 @@ class AccountMove(models.Model):
         self._inverse_name()
 
         for move in self.filtered(
-            lambda x: x.country_code == "DO"
-            and x.l10n_latam_document_type_id
+            lambda x: x.l10n_latam_document_type_id
             and not x.l10n_latam_manual_document_number
             and not x.l10n_do_enable_first_sequence
             and x.state == "posted"
             and not x.l10n_do_fiscal_number
         ):
             move.with_context(is_l10n_do_seq=True)._set_next_sequence()
+        return res

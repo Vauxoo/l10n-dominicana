@@ -234,7 +234,10 @@ class AccountDebitNote(models.TransientModel):
 
     def create_debit(self):
         action = super(AccountDebitNote, self).create_debit()
-        if self.l10n_do_debit_action == "apply_debit":
+        if (
+            self.l10n_latam_country_code == "DO"
+            and self.l10n_do_debit_action == "apply_debit"
+        ):
             # Post Debit Note
             move_id = self.env["account.move"].browse(action.get("res_id", False))
             move_id._post()
